@@ -1,0 +1,38 @@
+[project]
+name = "repopilot"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Dy-6114", email = "dongivan6114@gmail.com" }
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2,<3",
+    "rich>=15.0.0",
+    "typer>=0.30.1",
+]
+
+[project.scripts]
+repopilot = "repopilot.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = ["learning"]
+
+[tool.ruff.lint]
+select = ["E","I","F","UP"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
