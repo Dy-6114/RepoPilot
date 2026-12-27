@@ -6,6 +6,7 @@ authors = [
     { name = "Dy-6114", email = "dongivan6114@gmail.com" }
 ]
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2,<3",
