@@ -14,7 +14,7 @@
 | --- | --- | --- | --- |
 | M0 | uv、包布局、类型注解、Pydantic、Typer/Rich、pytest 基础 | 8–10 小时 | 写一个读取配置的 CLI；非法参数有明确错误；自己补一条测试并解释退出码 |
 | M1 | subprocess、退出码与超时、Git worktree、Docker 镜像与挂载、SQLite 事务 | 12–16 小时 | 在独立 worktree 的容器里运行 pytest，把结果写入 SQLite；解释修改在哪里、超时如何结束、失败如何记录 |
-| M2 | Responses API、tool calling、call_id、usage、必要的 async/await、LangGraph state/node/edge/checkpoint | 12–18 小时 | 先用普通 Python 写两工具循环，再迁移为三节点图；能画出请求、工具结果和下一次调用的数据流 |
+| M2 | DeepSeek Chat Completions API、tool calling、`tool_call_id`、`reasoning_content` 回传、usage、必要的 async/await、LangGraph state/node/edge/checkpoint | 12–18 小时 | 先用普通 Python 写两工具循环，再迁移为三节点图；能画出请求、工具结果和下一次调用的数据流 |
 | M3 | 幂等、事务边界、重试、副作用、checkpoint 重放、内容哈希、费用预留 | 10–14 小时 | 在“文件已改、结果未入库”位置主动中断，解释并实现如何核对状态，避免重复修改 |
 | M4 | 上下文选择、日志裁剪、开发集/留出集、对照实验、指标分母 | 6–8 小时 | 用同一批小任务比较两种上下文策略，手工核对成本与成功率，并解释不能从样例推断总体效果 |
 | M5 | 项目 Skill、发布流程、技术说明与案例复盘 | 2–4 小时 | 不照稿讲清一次修复的全流程、一个失败案例和一个设计取舍 |
@@ -32,7 +32,7 @@
 3. [已完成] 约 2–3 小时：学习 pytest，覆盖正常输入、非法预算和缺失配置；故意制造错误并定位。
 4. [已完成] 约 2 小时：合并为一个最小练习，独立添加新参数并解释从 CLI 到配置对象的调用过程。
 
-当前进度（2026-12-27）：第一周学习全部完成（`learning/uv-basics/` 59 条 `pytest` 用例全通过）。**M0 契约与环境**已完成第 1 步（根目录 `uv` 项目骨架、`src/repopilot/`、`repopilot` CLI、`ruff`、`pytest` 范围隔离与 2 条冒烟测试全通过）；下一步进入 **M0 第 2 步：核心领域契约（`domain/`）**。
+当前进度（2026-12-29）：第一周学习全部完成（`learning/uv-basics/` 59 条 `pytest` 用例全通过）。已完成模型技术栈切换至 DeepSeek API（默认 `deepseek-v4-pro`，可选 `deepseek-flash`，`thinking_mode="enabled"`）；**M0 契约与环境**已完成第 1 步（根目录 `uv` 项目骨架、`src/repopilot/`、`repopilot` CLI、`ruff`、`pytest` 范围隔离与 2 条冒烟测试全通过）；下一步进入 **M0 第 2 步：核心领域契约（`domain/`）**。
 
 第一周产物是可运行、自己能解释的 CLI 小练习，不接真实模型、不执行仓库修改，不产生 API 费用。完成后再进入 M0 项目骨架实现。暂缓 LangGraph 高级功能、MCP、向量检索、多 Agent 和 Kubernetes。
 
@@ -42,7 +42,7 @@
 | --- | --- | --- | --- |
 | M0 契约与环境 | 6–8 小时 | 项目骨架、CLI、配置、领域对象、环境检查 | doctor 能区分 Docker 不可用、模型凭据缺失和仓库无效；离线测试可运行 |
 | M1 确定性执行基础 | 14–18 小时 | worktree、Docker executor、文件与命令工具、事件账本、基础预算 | 无模型也能完整执行搜索、补丁、pytest、导出；不修改原 checkout |
-| M2 最小 Agent 闭环 | 14–18 小时 | Responses adapter、LangGraph、基线检查、修复循环、报告 | 3 个固定样例可复现运行，其中至少一个真实仓库 bug 形成有效补丁；失败也有完整产物 |
+| M2 最小 Agent 闭环 | 14–18 小时 | DeepSeek adapter、LangGraph、基线检查、修复循环、报告 | 3 个固定样例可复现运行，其中至少一个真实仓库 bug 形成有效补丁；失败也有完整产物 |
 | M3 恢复与验收 | 18–24 小时 | 持久化 checkpoint、操作对账、冻结验证、预算边界 | 故障注入用例全部满足预期，任务不能因重放重复修改或误报成功 |
 | M4 上下文与评估 | 16–22 小时 | 证据检索、日志裁剪、开发集与留出集、对照报告 | 公开同模型实验配置与结果，报告解决率、误报率、成本和失败分类 |
 | M5 个人使用与展示 | 12–20 小时 | 项目 Skill、安装说明、实际使用案例、演示 | 在自己的仓库持续使用并整理至少 3 个可复核案例；一条命令安装与运行 |
@@ -58,7 +58,7 @@
 - 准备一个含明确 pytest 失败的小型 fixture 仓库、一个正常基线仓库。fixture 用于集成测试，不计为真实修复成果。
 - 凭据只通过宿主环境或系统凭据设施读取，不写进配置、日志、容器和 Git。
 
-验收：无需模型费用即可验证错误分类；配置缺失时退出码明确；报告中模型固定为 gpt-6.1-sol；确认依赖与本机 Python/Docker 架构兼容。
+验收：无需模型费用即可验证错误分类；配置缺失时退出码明确；默认模型为 deepseek-v4-pro（且只允许白名单内的 DeepSeek 模型）；确认依赖与本机 Python/Docker 架构兼容。
 
 **M1 确定性执行基础**
 
@@ -73,7 +73,7 @@
 
 **M2 最小 Agent 闭环**
 
-- 接入 OpenAI Python SDK 与 Responses API，固定 model 和 effort，记录实际 usage 与服务返回模型标识。
+- 接入 DeepSeek API（OpenAI 兼容 SDK + Chat Completions，`base_url="https://api.deepseek.com"`），固定 model 和 thinking_mode，正确回传 `reasoning_content`，记录实际 usage 与服务返回模型标识。
 - 在 LangGraph 实现 prepare/baseline/build_context/model_step/execute_tools/verify/finalize。
 - 正确处理零个、一个、多个 tool_calls，保留 call_id 与协议项，拒绝参数不合法的操作。
 - 引入任务、模型调用、工具调用、验证轮数和时间限制，处理拒绝、输出截断、无进展和主动取消。
@@ -113,7 +113,7 @@
 - 每个任务清单包含 task_id、repo、base_sha、image_digest、task_text、visible_checks、allowed_change_paths、budget。隐藏验收保存在独立位置。
 - 增加按需检索、证据哈希失效、日志裁剪和进度摘要。先测简单搜索，观察需要后再引入 AST 或向量检索。
 - 对照 A：相同模型与工具的基础循环；B：A + 上下文策略；C：B + 恢复与验收机制。修复质量与故障恢复分别评估，避免把“更严格地报失败”误解为修复能力下降。
-- 配对实验固定模型、effort、输入任务、调用/费用上限、环境与验收器；记录实际 token、费用和延迟。可在部分任务重复运行，报告方差，不能声称模型输出完全可复现。
+- 配对实验固定模型、thinking_mode、输入任务、调用/费用上限、环境与验收器；记录实际 token、费用和延迟。可在部分任务重复运行，报告方差，不能声称模型输出完全可复现。
 
 指标定义：
 
@@ -161,6 +161,6 @@
 5. 完成 Executor、超时与输出产物。
 6. 接通事件账本、patch 和 pytest，人工工具序列跑通修复。
 7. 实现预算预留与 fake model，验证 LangGraph 路由。
-8. 最后接入真实 Sol API，完成首个端到端案例。
+8. 最后接入真实 DeepSeek API，完成首个端到端案例。
 
 这一顺序确保模型接入前，已经能验证执行环境、产物和预算控制；第一轮完成后再开始恢复语义和上下文优化。

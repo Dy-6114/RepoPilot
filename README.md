@@ -7,7 +7,7 @@ RepoPilot 是面向个人代码仓库的 Coding Agent：接收 bug 描述，在�
 **已确定的技术栈**
 
 - Python，Typer + Rich CLI。
-- OpenAI Python SDK + Responses API，模型固定为 `gpt-6.1-sol`，默认 reasoning effort 为 `medium`。
+- DeepSeek API（通过兼容 OpenAI 协议的 Python SDK 调用 Chat Completions API，`base_url="https://api.deepseek.com"`），默认模型为 `deepseek-v4-pro`（可选 `deepseek-flash`），默认开启思考模式 `thinking_mode="enabled"`。
 - LangGraph 负责阶段流转和 checkpoint；应用自己实现工具执行、预算和验收。
 - ripgrep、文件工具、补丁工具、Git、pytest。
 - Docker 执行隔离，Git worktree 分离代码变更。

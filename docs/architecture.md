@@ -1,8 +1,8 @@
 # RepoPilot 项目架构
 
-设计日期：2026-11-04。状态：待实现。本文中的限制和阈值是初始设计参数，需要通过开发集调整。
+设计日期：2026-11-04（2026-12-29 更新：模型切换为 DeepSeek API）。状态：M0 实现中。本文中的限制和阈值是初始设计参数，需要通过开发集调整。
 
-RepoPilot 使用 `gpt-6.1-sol` 驱动代码定位与修改，由应用控制执行环境、状态恢复、费用和验收。核心目标是让一次修复产生可审查的 patch、可追踪的测试证据和可恢复的任务状态。
+RepoPilot 使用 DeepSeek 模型（默认 `deepseek-v4-pro`，可选 `deepseek-flash`）驱动代码定位与修改，由应用控制执行环境、状态恢复、费用和验收。核心目标是让一次修复产生可审查的 patch、可追踪的测试证据和可恢复的任务状态。
 
 **范围与交付边界**
 
@@ -17,8 +17,8 @@ flowchart TD
     CLI[Typer 与 Rich CLI] --> APP[应用服务 RunService]
     APP --> GRAPH[LangGraph 执行图]
     GRAPH --> CTX[ContextBuilder]
-    CTX --> MODEL[OpenAI Responses 适配器]
-    MODEL --> SOL[gpt-6.1-sol]
+    CTX --> MODEL[DeepSeek Chat 适配器]
+    MODEL --> DS[DeepSeek API: deepseek-v4-pro / deepseek-flash]
     GRAPH --> TOOLS[工具调度与策略检查]
     TOOLS --> EXEC[Docker Executor]
     EXEC --> WORK[任务专属 worktree]
@@ -31,14 +31,14 @@ flowchart TD
     VERIFY --> STORE
 ```
 
-模型通过结构化工具调用提出动作，不能直接改变任务状态、预算或验收结论。LangGraph 控制阶段与循环，不使用第二套 Agent SDK runner。业务模块依赖应用自定义协议，OpenAI 与 Docker 的具体实现位于边界适配器中。
+模型通过结构化工具调用提出动作，不能直接改变任务状态、预算或验收结论。LangGraph 控制阶段与循环，不使用第二套 Agent SDK runner。业务模块依赖应用自定义协议，DeepSeek 与 Docker 的具体实现位于边界适配器中。
 
 | 模块 | 责任 | 明确边界 |
 | --- | --- | --- |
 | `cli` | 参数、进度、取消、查看与导出 | 不放修复逻辑；仅渲染事件 |
 | `application` | 建立任务、获取运行锁、启动和恢复、整理结果 | 管理生命周期与配置优先级 |
 | `orchestration` | LangGraph state、节点和条件边 | 不直接执行 shell 或调用 Git |
-| `models` | Responses 协议、工具 schema、usage、错误归类 | 默认唯一 provider 和唯一模型；保留窄适配接口 |
+| `models` | DeepSeek Chat Completions 协议、工具 schema、usage、错误归类 | 默认唯一 provider（DeepSeek）；保留窄适配接口 |
 | `context` | 仓库概览、证据选择、日志裁剪、阶段摘要 | 全量历史与每次送入模型的上下文分开 |
 | `tools` | 参数验证、权限检查、去重、读写与命令工具 | 副作用前先记账，结果后再推进图 |
 | `workspace` | worktree、基线、内容哈希、变更清单、补丁导出 | Git 元数据由宿主程序管理 |
@@ -78,7 +78,7 @@ flowchart TD
 
 **模型协议与工具契约**
 
-模型固定 `gpt-6.1-sol`，默认 `reasoning.effort=medium`，配置可以显式切换 `high`。通过 Responses API 使用 function calling；Sol 的工具调用需要 Responses。实现时锁定经过验证的 SDK 版本与依赖，不猜测尚未验证的参数。[模型文档](https://developers.openai.com/api/docs/models/gpt-6.1-sol)
+默认模型为 `deepseek-v4-pro`（支持配置切换 `deepseek-flash` 用于低成本冒烟测试），默认开启思考模式 `thinking_mode="enabled"`（可显式切换 `"disabled"`）。通过兼容 OpenAI 协议的 Python SDK 指定 `base_url="https://api.deepseek.com"` 调用 DeepSeek Chat Completions API（凭据通过宿主环境变量 `DEEPSEEK_API_KEY` 读取），使用 `extra_body={"thinking": {"type": ...}}` 控制思考模式。实现时锁定经过验证的 SDK 版本与依赖，不猜测尚未验证的参数。[DeepSeek API 文档](https://api-docs.deepseek.com/)
 
 应用内部协议草案：
 
@@ -93,9 +93,9 @@ class Tool(Protocol):
     async def execute(self, context: ToolContext, arguments: dict) -> ToolResult: ...
 ```
 
-`ModelTurn` 包含 response_id、供应商返回的协议项、tool_calls、usage、finish 状态和可公开展示的文本。后续请求保留所需协议项及 call_id 对应关系，不能只保留 output_text。推理协议项如由 API 返回则按协议保存，不解析或声称可以读取模型内部思维链。[工具调用文档](https://developers.openai.com/api/docs/guides/function-calling)
+`ModelTurn` 包含 response_id、供应商返回的协议消息项（含 `reasoning_content`）、tool_calls、usage、finish 状态和可公开展示的文本。后续请求保留所需消息项及 `tool_call_id` 对应关系，不能只保留最终文本；尤其在 DeepSeek 思考模式开启且存在工具调用时，同一轮工具循环中必须将 assistant 消息的 `reasoning_content` 原样回传给 API，避免服务端报 400 错误。推理内容按协议持久化用于回放与排错，不作为业务判定依据。
 
-持久化本地协议记录用于恢复；provider response_id 只是关联信息，不能假设服务器无限保留会话。任何上下文裁剪必须保持工具调用与结果成对，不能切断未完成的调用。
+持久化本地协议记录用于恢复；provider response_id 只是关联信息，Chat Completions 为无状态调用，完整上下文由应用本地维护。任何上下文裁剪必须保持工具调用与结果成对，不能切断未完成的调用。
 
 | 初始工具 | 主要参数 | 行为 |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ repopilot-data/
 | --- | --- |
 | `runs` | run_id、repo、base_sha、status、outcome、config_hash、environment_digest、created_at |
 | `operations` | operation_id、run_id、call_id、kind、args_hash、pre_digest、post_digest、status、result_ref |
-| `model_calls` | request_id、response_id、model、effort、input/output/cached usage、reservation、actual_cost、pricing_version、status |
+| `model_calls` | request_id、response_id、model、thinking_mode、input/output/cached usage、reservation、actual_cost、pricing_version、status |
 | `events` | event_id、run_id、sequence、kind、payload_ref、timestamp |
 | `artifacts` | artifact_id、run_id、type、path、sha256、bytes |
 | `verifications` | verification_id、run_id、candidate_digest、profile_hash、environment_digest、results_ref、verdict |
@@ -176,7 +176,7 @@ SQLite 开启事务、外键、WAL 与 busy timeout，v0.1 限制一个活跃任
 
 初始默认配置为每任务 $1、最多 20 次模型调用、60 次工具调用、3 轮修复后验证、总时长 20 分钟。模型单次最大输出建议初值 4096 token，需观察截断率再调整；不能把低输出上限造成的失败误判为模型能力不足。命令默认超时 120 秒，固定测试 profile 可设更长上限。
 
-每次模型请求前，按输入 token、当前定价、最大输出和缓存写入规则保守预留费用；账本检查任务和月度上限后原子预留。返回 usage 后用实际费用结算；reasoning token 如已计入 output 总量，不能重复加价。金额使用 Decimal 或整数微美元。
+每次模型请求前，按输入 token、当前定价（含 DeepSeek 峰谷时段与缓存命中规则）、最大输出保守预留费用；账本检查任务和月度上限后原子预留。返回 usage 后用实际费用结算；reasoning token 如已计入 output 总量，不能重复加价。金额使用 Decimal 或整数微美元。
 
 如果无法得到可靠输入计数或保守上界，不声称绝对美元硬上限；使用安全余量和次数限制，并在报告中区分实际、估算、未结算费用。处理中请求可能已产生费用，停止只阻止下一次请求。未知费用保持预留，应用账本也无法覆盖用户通过其他程序消耗的账户额度。
 
@@ -206,7 +206,7 @@ src/repopilot/
   application/       # run, resume, report, export
   domain/            # Run, Operation, ToolResult, VerificationResult
   orchestration/     # graph, state, nodes, routing
-  models/            # protocol, openai_responses, usage
+  models/            # protocol, deepseek_chat, usage
   context/           # builder, evidence, compaction
   tools/             # registry, schemas, files, search, patch, commands
   workspace/         # git, snapshots, export
