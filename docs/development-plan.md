@@ -32,7 +32,7 @@
 3. [已完成] 约 2–3 小时：学习 pytest，覆盖正常输入、非法预算和缺失配置；故意制造错误并定位。
 4. [已完成] 约 2 小时：合并为一个最小练习，独立添加新参数并解释从 CLI 到配置对象的调用过程。
 
-当前进度（2026-12-29）：第一周学习全部完成（`learning/uv-basics/` 59 条 `pytest` 用例全通过）。已完成模型技术栈切换至 DeepSeek API（默认 `deepseek-v4-pro`，可选 `deepseek-flash`，`thinking_mode="enabled"`）；**M0 契约与环境**已完成第 1 步（根目录工程骨架、CLI、`ruff`、`pytest`）与第 2 步（`domain/` 6 张核心契约模型与不变量校验，28 passed）；下一步进入 **M0 第 3 步：`Protocol` 抽象边界与 `FakeModelClient` 回放**。
+当前进度（2026-12-30）：第一周学习全部完成（`learning/uv-basics/` 59 条 `pytest` 用例全通过）。已完成模型技术栈切换至 DeepSeek API（默认 `deepseek-v4-pro`，可选 `deepseek-flash`，`thinking_mode="enabled"`）；**M0 契约与环境**已完成第 1 步（根目录工程骨架）、第 2 步（`domain/` 6 张核心契约模型）与第 3 步（`models/`、`sandbox/`、`storage/` 边界协议与 `FakeModelClient` JSONL 回放，36 passed）；下一步进入 **M0 第 4 步：安全配置加载与 `doctor` / `fix --help` / `status` CLI**。
 
 第一周产物是可运行、自己能解释的 CLI 小练习，不接真实模型、不执行仓库修改，不产生 API 费用。完成后再进入 M0 项目骨架实现。暂缓 LangGraph 高级功能、MCP、向量检索、多 Agent 和 Kubernetes。
 
