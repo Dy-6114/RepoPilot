@@ -15,11 +15,8 @@ class FakeModelClient:
     @classmethod
     def from_jsonl(cls, path: Path) -> Self:
         lines = path.read_text(encoding="utf-8").splitlines()
-        turns = [
-            ModelTurn.model_validate_json(line) for line in lines if line.strip()
-        ]
+        turns = [ModelTurn.model_validate_json(line) for line in lines if line.strip()]
         return cls(turns)
-
 
     async def respond(self, request: ModelRequest) -> ModelTurn:
         self.recorded_requests.append(request)

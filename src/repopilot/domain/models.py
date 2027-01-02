@@ -7,18 +7,20 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SCHEMA_VERSION = "1.0"
 
+
 class RunConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     schema_version: str = Field(default=SCHEMA_VERSION)
     model: Literal["deepseek-v4-pro", "deepseek-flash"] = "deepseek-v4-pro"
     thinking_mode: Literal["enabled", "disabled"] = "enabled"
-    budget_usd: Decimal = Field(default=Decimal("1.00"), gt=Decimal("0"))
+    budget_cny: Decimal = Field(default=Decimal("5.00"), gt=Decimal("0"))
     max_model_calls: int = Field(default=20, ge=1)
     max_tool_calls: int = Field(default=60, ge=1)
     max_verify_rounds: int = Field(default=3, ge=1)
     max_duration_seconds: int = Field(default=1200, ge=1)
     max_output_tokens: int = Field(default=4096, ge=1)
     command_timeout_seconds: int = Field(default=120, ge=1)
+
 
 class RunStatus(StrEnum):
     QUEUED = "queued"
@@ -28,7 +30,8 @@ class RunStatus(StrEnum):
     FINISHED = "finished"
     FAILED = "failed"
 
-class RunOutcome(StrEnum):    
+
+class RunOutcome(StrEnum):
     PASSED_CHECKS = "passed_checks"
     CANDIDATE_ONLY = "candidate_only"
     UNRESOLVED = "unresolved"
@@ -36,8 +39,10 @@ class RunOutcome(StrEnum):
     CANCELLED = "cancelled"
     ENVIRONMENT_ERROR = "environment_error"
 
+
 def utc_now() -> datetime:
     return datetime.now(UTC)
+
 
 class Run(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -62,7 +67,7 @@ class OperationStatus(StrEnum):
 
 class Operation(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: str =  Field(default=SCHEMA_VERSION)
+    schema_version: str = Field(default=SCHEMA_VERSION)
     operation_id: str = Field(min_length=1)
     run_id: str = Field(min_length=1)
     call_id: str = Field(min_length=1)
@@ -114,6 +119,7 @@ class ToolResult(BaseModel):
     duration_ms: int = Field(ge=0)
     workspace_digest: str | None = None
 
+
 class VerificationVerdict(StrEnum):
     PASSED = "passed"
     FAILED = "failed"
@@ -144,5 +150,3 @@ class VerificationResult(BaseModel):
             if self.tests_collected == 0 or self.tests_skipped == self.tests_collected:
                 raise ValueError("未收集到测试或全部跳过时，不能判定 passed")
         return self
-
-  
