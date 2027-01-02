@@ -11,7 +11,7 @@ def test_clean_fixture_repo_is_valid_git_and_passes_pytest(tmp_path):
     assert len(base_sha) == 40
 
     proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q"],
+        [sys.executable, "-m", "pytest", "-q", "--color=no"],
         cwd=repo_dir,
         capture_output=True,
         text=True,
@@ -28,7 +28,7 @@ def test_failing_fixture_repo_is_valid_git_and_has_deterministic_failure(tmp_pat
     assert len(base_sha) == 40
 
     proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q"],
+        [sys.executable, "-m", "pytest", "-q", "--color=no"],
         cwd=repo_dir,
         capture_output=True,
         text=True,

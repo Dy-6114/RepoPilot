@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 from typer.testing import CliRunner
@@ -11,10 +12,16 @@ from repopilot.application import (
 )
 from repopilot.cli import app
 
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain(text: str) -> str:
+    return ANSI_ESCAPE_RE.sub("", text)
+
 
 @pytest.fixture
 def cli_runner() -> CliRunner:
-    return CliRunner()
+    return CliRunner(env={"NO_COLOR": "1", "COLUMNS": "200"})
 
 
 def test_cli_help(cli_runner: CliRunner):
@@ -105,8 +112,9 @@ def test_doctor_failure_returns_exit_code_1(
 def test_fix_help(cli_runner: CliRunner):
     res = cli_runner.invoke(app, ["fix", "--help"])
     assert res.exit_code == 0
+    plain = _plain(res.stdout)
     for option in ("--repo", "--task", "--budget-cny", "--model", "--user-config", "--repo-config"):
-        assert option in res.stdout
+        assert option in plain
 
 
 def test_fix_config_precedence_cli_overrides_user_config(cli_runner: CliRunner, tmp_path):
@@ -199,4 +207,4 @@ def test_status_missing_and_existing_run(
     run_dir.mkdir(parents=True)
     res_ok = cli_runner.invoke(app, ["status", "run-001"])
     assert res_ok.exit_code == 0
-    assert "run-001" in res_ok.stdout
+    assert "run-001" in _plain(res_ok.stdout)

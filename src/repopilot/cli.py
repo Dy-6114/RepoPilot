@@ -33,7 +33,7 @@ def doctor(
     report = run_doctor(repo)
 
     console.print(f"Python: {report.python_version} ({report.machine_arch})")
-    console.print(f"Data dir: {report.data_dir}")
+    console.print(f"Data dir: {report.data_dir}", soft_wrap=True)
 
     table = Table(title="RepoPilot Doctor")
     table.add_column("Name")
@@ -155,10 +155,13 @@ def status(
 ) -> None:
     run_dir = resolve_data_dir() / "runs" / run_id
     if not run_dir.is_dir():
-        err_console.print(f"[red]未找到任务：[/red]{run_id}（目录不存在：{run_dir}）")
+        err_console.print(
+            f"[red]未找到任务：[/red]{run_id}（目录不存在：{run_dir}）",
+            soft_wrap=True,
+        )
         raise typer.Exit(code=1)
 
-    console.print(f"任务目录：{run_dir}")
+    console.print(f"任务目录：{run_dir}", soft_wrap=True)
     console.print("[yellow]M0 阶段尚未接入 SQLite 存储，完整状态查询将在 M1 启用。[/yellow]")
 
 
