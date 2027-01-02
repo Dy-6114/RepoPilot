@@ -2,12 +2,12 @@
 
 RepoPilot 是面向个人代码仓库的 Coding Agent：接收 bug 描述，在隔离工作区中定位、修改并测试代码，交付补丁、验证报告和执行记录。项目以可恢复执行、可靠验收和可量化评估为重点，用于个人实际开发和 AI Agent 应用工程能力展示。
 
-当前阶段为架构设计，尚未实现可运行程序。下列命令和目录均为目标设计。
+当前已完成 **M0 契约与环境**（领域模型、边界协议与 `FakeModelClient`、安全配置加载、`doctor` / `fix` / `status` CLI、双 fixture 仓库与离线测试），其余执行沙箱、LangGraph 闭环与恢复能力按阶段推进中。
 
 **已确定的技术栈**
 
 - Python，Typer + Rich CLI。
-- DeepSeek API（通过兼容 OpenAI 协议的 Python SDK 调用 Chat Completions API，`base_url="https://api.deepseek.com"`），默认模型为 `deepseek-v4-pro`（可选 `deepseek-flash`），默认开启思考模式 `thinking_mode="enabled"`。
+- DeepSeek API（通过兼容 OpenAI 协议的 Python SDK 调用 Chat Completions API，`base_url="https://api.deepseek.com"`），默认模型为 `deepseek-v4-pro`（可选 `deepseek-flash`），默认开启思考模式 `thinking_mode="enabled"`，预算与账本统一按人民币（CNY，`budget_cny`）计价。
 - LangGraph 负责阶段流转和 checkpoint；应用自己实现工具执行、预算和验收。
 - ripgrep、文件工具、补丁工具、Git、pytest。
 - Docker 执行隔离，Git worktree 分离代码变更。
@@ -24,7 +24,7 @@ RepoPilot 是面向个人代码仓库的 Coding Agent：接收 bug 描述，在�
 
 ```bash
 repopilot doctor
-repopilot fix --repo ./example --task "修复空输入导致的异常" --budget-usd 1
+repopilot fix --repo ./example --task "修复空输入导致的异常" --budget-cny 5
 repopilot status <run-id>
 repopilot resume <run-id>
 repopilot report <run-id>

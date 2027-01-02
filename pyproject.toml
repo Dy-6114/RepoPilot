@@ -23,6 +23,8 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
+norecursedirs = [".git", ".venv", "__pycache__", "fixtures"]
 
 [tool.ruff]
 line-length = 100

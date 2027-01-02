@@ -15,4 +15,19 @@ from repopilot.domain.models import (
     utc_now,
 )
 
-__all__ = ["SCHEMA_VERSION", "utc_now", "RunStatus", "RunOutcome", "RunConfig", "Run", "OperationStatus", "Operation", "ToolCall", "ToolResult", "TokenUsage", "ModelTurn", "VerificationVerdict", "VerificationResult"]  # noqa: E501
+__all__ = [
+    "SCHEMA_VERSION",
+    "utc_now",
+    "RunStatus",
+    "RunOutcome",
+    "RunConfig",
+    "Run",
+    "OperationStatus",
+    "Operation",
+    "ToolCall",
+    "ToolResult",
+    "TokenUsage",
+    "ModelTurn",
+    "VerificationVerdict",
+    "VerificationResult",
+]  # noqa: E501

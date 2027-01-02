@@ -27,7 +27,7 @@ def test_run_config_defaults():
     assert cfg.schema_version == SCHEMA_VERSION
     assert cfg.model == "deepseek-v4-pro"
     assert cfg.thinking_mode == "enabled"
-    assert cfg.budget_usd == Decimal("1.00")
+    assert cfg.budget_cny == Decimal("5.00")
     assert cfg.max_model_calls == 20
     assert cfg.max_tool_calls == 60
     assert cfg.max_verify_rounds == 3
@@ -40,12 +40,12 @@ def test_run_config_switch_deepseek_flash_and_disable_thinking():
     cfg = RunConfig(
         model="deepseek-flash",
         thinking_mode="disabled",
-        budget_usd=Decimal("0.50"),
+        budget_cny=Decimal("2.50"),
     )
 
     assert cfg.model == "deepseek-flash"
     assert cfg.thinking_mode == "disabled"
-    assert cfg.budget_usd == Decimal("0.50")
+    assert cfg.budget_cny == Decimal("2.50")
 
 
 @pytest.mark.parametrize(
@@ -54,8 +54,8 @@ def test_run_config_switch_deepseek_flash_and_disable_thinking():
         {"model": "gpt-4"},
         {"model": "deepseek-chat"},
         {"thinking_mode": "high"},
-        {"budget_usd": Decimal("0")},
-        {"budget_usd": Decimal("-1.00")},
+        {"budget_cny": Decimal("0")},
+        {"budget_cny": Decimal("-1.00")},
         {"max_model_calls": 0},
         {"max_tool_calls": 0},
         {"unknown_field": 123},
@@ -70,7 +70,7 @@ def test_run_config_is_frozen_and_supports_model_copy():
     cfg = RunConfig()
 
     with pytest.raises(ValidationError):
-        cfg.budget_usd = Decimal("2.00")  # type: ignore[misc]
+        cfg.budget_cny = Decimal("2.00")  # type: ignore[misc]
 
     updated = cfg.model_copy(update={"max_model_calls": 5})
     assert updated.max_model_calls == 5
@@ -287,4 +287,3 @@ def test_verification_result_invariants_rejected(overrides):
 
     with pytest.raises(ValidationError):
         VerificationResult(**base)
-
